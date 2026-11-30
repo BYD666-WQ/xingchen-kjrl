@@ -1,0 +1,96 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20fill='%23bb3b38'/%3E%3Ctext%20x='32'%20y='45'%20font-size='36'%20text-anchor='middle'%20fill='%23fff'%20font-family='Arial'%20font-weight='bold'%3E%E5%8E%86%3C/text%3E%3C/svg%3E">
+<title>开奖日历 · 统计</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{overflow-x:hidden;background:#f7f3ea;color:#25282a;font-family:"Microsoft YaHei",Arial,sans-serif;font-size:16px}
+.wrap{width:390px;max-width:100%;margin:0 auto;padding:0 3px 30px;overflow:hidden}
+.hd{background:#fff;border-bottom:2px solid #bb3b38;display:flex;justify-content:space-between;align-items:center;padding:8px 5px}
+.hd b{font-size:24px}.hd a{font-size:16px;color:#bb3b38;text-decoration:none;border:1px solid #bb3b38;padding:4px 8px}
+.blk{margin:4px 0 0;background:#fff;border:1px solid #d9c9b6;border-radius:0}
+.blk>h2{margin:0;font-size:21px;line-height:36px;padding:2px 6px;background:#bb3b38;color:#fff;display:flex;justify-content:space-between}
+.blk>h2 i{font-style:normal;font-size:12px;font-weight:400;opacity:.92}
+.box{padding:6px}
+.spark{height:72px}.spark svg{width:100%;height:100%;display:block}
+.bars{display:flex;flex-direction:column;gap:5px}
+.bar{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;gap:6px;font-size:15px;color:#5c5348}
+.bar .t{height:12px;background:#f0e4d6;border:1px solid #e2d6c6;overflow:hidden}
+.bar .f{display:block;height:100%;background:#bb3b38}
+.bar em{font-style:normal;text-align:right;color:#bb3b38;font-weight:800}
+.note{font-size:13px;line-height:1.7;color:#7a6f62;text-align:center;margin:8px 0 0}
+</style></head><body><div class="wrap">
+<div class="hd"><b>开奖日历 · 统计</b><a href="index.html">← 返回首页</a></div>
+<div id="app"><p class="note">统计图表加载中…</p></div>
+<p class="note">统计图表仅在本子页；首页只放资料表格<br>数据来自公开开奖信息，仅供参考</p>
+</div>
+<script>
+(function(){
+'use strict';
+var SRC=['https://789012.com/','https://raw.githubusercontent.com/BYD666-WQ/xingchen-caixun/gh-pages/','https://cdn.jsdelivr.net/gh/BYD666-WQ/xingchen-caixun@gh-pages/'];
+var ZOD=['鼠','牛','虎','兔','龙','蛇','马','羊','猴','鸡','狗','猪'];
+var WEEK=['日','一','二','三','四','五','六'];
+function pad(n){return (n<10?'0':'')+n;}
+function fetchJSON(f,i){
+  i=i||0; if(i>=SRC.length) return Promise.reject(new Error('x'));
+  var c=new AbortController(); var t=setTimeout(function(){c.abort();},5000);
+  return fetch(SRC[i]+'data/'+f+'?v='+Math.floor(Date.now()/30000),{cache:'no-store',signal:c.signal})
+    .then(function(r){clearTimeout(t);if(!r.ok)throw new Error('HTTP');return r.json();})
+    .catch(function(){clearTimeout(t);return fetchJSON(f,i+1);});
+}
+function blk(title,sub,inner){ return '<section class="blk"><h2>'+title+'<i>'+sub+'</i></h2>'+inner+'</section>'; }
+function bars(items,max,unit){
+  return '<div class="bars">'+items.map(function(x){
+    var w=Math.max(4,Math.round(x.v/Math.max(max,1)*100));
+    return '<div class="bar"><span>'+x.k+'</span><span class="t"><span class="f" style="width:'+w+'%"></span></span><em>'+x.v+(unit||'')+'</em></div>';
+  }).join('')+'</div>';
+}
+function parseDay(iso){var d=new Date(iso);return isNaN(d)?null:new Date(d.getFullYear(),d.getMonth(),d.getDate());}
+Promise.all([fetchJSON('manual-draw.json'),fetchJSON('draw.json')]).then(function(res){
+  var manual=res[0]||{};
+  var raw=(manual.history||[]).filter(function(h){return h&&h.nums&&h.nums.length===7;}).sort(function(a,b){return b.issue-a.issue;});
+  var anchor=null;
+  for(var i=0;i<raw.length;i++){var d=parseDay(raw[i].visibleFrom); if(d){anchor={issue:Number(raw[i].issue),date:d};break;}}
+  var H=raw.map(function(h){
+    var d=parseDay(h.visibleFrom);
+    if(!d&&anchor) d=new Date(anchor.date.getFullYear(),anchor.date.getMonth(),anchor.date.getDate()+(Number(h.issue)-anchor.issue));
+    return d?{issue:h.issue,date:d,nums:h.nums}:null;
+  }).filter(Boolean);
+  var html='';
+  // 和值走势
+  var sums=H.slice(0,16).reverse().map(function(h){return h.nums.reduce(function(a,x){return a+parseInt(x.c,10);},0);});
+  var mx=Math.max.apply(null,sums), mn=Math.min.apply(null,sums), sp=(mx-mn)||1; mx+=sp*0.12; mn-=sp*0.12;
+  var pts=sums.map(function(v,idx){var x=idx*300/(sums.length-1);var y=72-((v-mn)/(mx-mn))*58-7;return x.toFixed(1)+','+y.toFixed(1);}).join(' ');
+  html+=blk('和值走势','近 16 期 · 7 球和','<div class="box"><div class="spark"><svg viewBox="0 0 300 72" preserveAspectRatio="none"><polyline points="'+pts+'" fill="none" stroke="#bb3b38" stroke-width="2.6"/></svg></div></div>');
+  // 本周生肖
+  var t=new Date(); var dow=(t.getDay()+6)%7;
+  var st=new Date(t.getFullYear(),t.getMonth(),t.getDate()-dow);
+  var en=new Date(st.getTime()+6*86400000+86399999);
+  var wm={};
+  H.forEach(function(h){ if(h.date>=st&&h.date<=en){ h.nums.forEach(function(x){ wm[x.z]=(wm[x.z]||0)+1; }); } });
+  var wl=ZOD.map(function(z){return {k:z,v:wm[z]||0};}).sort(function(a,b){return b.v-a.v;});
+  html+=blk('本周生肖','本周一至周日 · 特肖与正码','<div class="box">'+bars(wl,wl[0].v||1,'次')+'</div>');
+  // 年度生肖
+  var ym={}; H.forEach(function(h){h.nums.forEach(function(x){ym[x.z]=(ym[x.z]||0)+1;});});
+  var yl=ZOD.map(function(z){return {k:z,v:ym[z]||0};}).sort(function(a,b){return b.v-a.v;});
+  html+=blk('年度生肖','全部记录累计','<div class="box">'+bars(yl,yl[0].v,'次')+'</div>');
+  // 波色
+  var bm={红:0,蓝:0,绿:0};
+  H.forEach(function(h){h.nums.forEach(function(x){ if(bm[x.color]!=null) bm[x.color]++; });});
+  html+=blk('波色分布','全部记录累计','<div class="box">'+bars([{k:'红波',v:bm['红']},{k:'蓝波',v:bm['蓝']},{k:'绿波',v:bm['绿']}],Math.max(bm['红'],bm['蓝'],bm['绿'],1),'球')+'</div>');
+  // 头数
+  var hm={0:0,1:0,2:0,3:0,4:0};
+  H.forEach(function(h){h.nums.forEach(function(x){var hd=Math.floor(parseInt(x.c,10)/10); if(hm[hd]!=null) hm[hd]++;});});
+  var hl=[0,1,2,3,4].map(function(k){return {k:k+' 头',v:hm[k]};});
+  html+=blk('头数分布','0-4 头累计','<div class="box">'+bars(hl,Math.max.apply(null,hl.map(function(x){return x.v;})),'球')+'</div>');
+  // 星期分布
+  var wd={0:0,1:0,2:0,3:0,4:0,5:0,6:0};
+  H.forEach(function(h){ wd[h.date.getDay()]++; });
+  var wdl=[0,1,2,3,4,5,6].map(function(k){return {k:'周'+WEEK[k],v:wd[k]};});
+  html+=blk('星期分布','开奖日按星期分布','<div class="box">'+bars(wdl,Math.max.apply(null,wdl.map(function(x){return x.v;})),'期')+'</div>');
+  document.getElementById('app').innerHTML=html;
+}).catch(function(){
+  document.getElementById('app').innerHTML='<p class="note">数据源暂不可用，请稍后刷新</p>';
+});
+})();
+</script></body></html>
