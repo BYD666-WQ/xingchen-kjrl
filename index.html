@@ -19,6 +19,7 @@ main{padding:0 6px}.row1{display:flex;justify-content:space-between;font:700 11p
 .ball.sp i{border:3px solid #b63a36;box-shadow:0 0 0 2px #f4ddda,inset 0 0 0 2px rgba(255,255,255,.45)}
 .ball.sp span.z{color:#b63a36;font-weight:800}
 .hrow{display:grid;grid-template-columns:52px 1fr;gap:6px;align-items:center;border-bottom:2px solid #e2ddd2;padding:6px 4px}
+.hrow .hr{flex-wrap:nowrap;gap:3px}.hrow .ball{min-width:34px}.hrow .ball i{width:34px;height:34px;font-size:18px;border-width:2px}.hrow .ball span.z{font-size:12px}.hrow .plus{font-size:18px;line-height:34px;width:12px}
 .hrow .iss{font:800 14px/1.3 "Courier New",monospace;color:#b63a36}
 .more{font:800 13px/1 Arial;color:#b63a36;text-decoration:none;border:1px solid #b63a36;padding:6px 8px;border-radius:6px;display:inline-block}
 .sec{border-top:2px solid #b63a36;padding-top:6px}
@@ -137,7 +138,7 @@ function renderAll(){
  document.getElementById('cdLabel').textContent='NEXT · '+g.name+' 第 '+(Number(h.issue)+1)+' 期';
  document.getElementById('topIssue').textContent='新港 '+h.issue+' 期';document.getElementById('upd').textContent='已同步 · '+h.issue+' 期';
  var rows=g.hist.slice(0,8);var hh='';
- rows.forEach(function(x){var cells=x.nums.map(function(n,ix){return '<div class="ball '+(n.color==='红'?'r':(n.color==='蓝'?'bl':'g'))+(ix===6?' sp':'')+'"><i>'+esc(n.c)+'</i><span class="z">'+esc(n.z)+'</span></div>';}).join('');hh+='<div class="hrow"><span class="iss">'+esc(x.issue)+'期</span><div class="hr">'+cells+'</div></div>';});
+ rows.forEach(function(x){var cells=x.nums.slice(0,6).map(function(n){return '<div class="ball '+(n.color==='红'?'r':(n.color==='蓝'?'bl':'g'))+'"><i>'+esc(n.c)+'</i><span class="z">'+esc(n.z)+'</span></div>';}).join('');var spb='<div class="ball sp '+(x.nums[6].color==='红'?'r':(x.nums[6].color==='蓝'?'bl':'g'))+'"><i>'+esc(x.nums[6].c)+'</i><span class="z">'+esc(x.nums[6].z)+'</span></div>';hh+='<div class="hrow"><span class="iss">'+esc(x.issue)+'期</span><div class="hr">'+cells+'<span class="plus">+</span>'+spb+'</div></div>';});
  document.getElementById('histRows').innerHTML=hh;
  var B=buildBlocks();
  document.getElementById('hot').innerHTML=B.slice(0,5).map(blockHTML).join('');
