@@ -81,7 +81,7 @@ var ZOD=['马','蛇','龙','兔','虎','牛','鼠','猪','狗','鸡','猴','羊'
 var ATTR_RAW='01马红水|02蛇红火|03龙蓝火|04兔蓝金|05虎绿金|06牛绿土|07鼠红土|08猪红木|09狗蓝木|10鸡蓝火|11猴绿火|12羊红金|13马红金|14蛇蓝水|15龙蓝水|16兔绿木|17虎绿木|18牛红火|19鼠红火|20猪蓝土|21狗绿土|22鸡绿水|23猴红水|24羊红木|25马蓝木|26蛇蓝金|27龙绿金|28兔绿土|29虎红土|30牛红水|31鼠蓝水|32猪绿火|33狗绿火|34鸡红金|35猴红金|36羊蓝土|37马蓝土|38蛇绿木|39龙绿木|40兔红火|41虎蓝火|42牛蓝金|43鼠绿金|44猪绿水|45狗红水|46鸡红木|47猴蓝木|48羊蓝火|49马绿火';
 var ATTR={};ATTR_RAW.split('|').forEach(function(s){ATTR[s.slice(0,2)]={z:s.slice(2,3),color:s.slice(3,4),w:s.slice(4,5)};});
 var state={game:'newhk',games:null,cdTarget:null,raw:null};
-var SPEC=[["四不像","four",0,"身尾耳脸 4 肖"],["绝杀三肖","kill3",0,"近10期最低频 3 肖"],["成语平特","idiom",0,"成语含肖映射"],["对冲一肖","opposite",0,"上期特肖对冲"],["跟随大小","followSize",0,"跟随上期大小"],["单数双数","parity",0,"上期单双 + 二肖"],["一肖一码","oneZodiac",0,"七肖层 + 一码"],["内幕三码","inner3",0,"近5期热号 3 码"],["杀码表","killTable",0,"杀上期肖/合/半波/尾"],["绝杀尾数","killTails",0,"杀上期尾及下一位"],["六肖六码","sixSix",0,"六肖或六码"],["相邻二肖","adjacent2",0,"上期特肖及下一位"],["上期尾码","numsPlus7",0,"上期特码 ±7"],["期号六肖","set6Cal",0,"期号起 6 肖"],["杀前两肖","killPrev2",0,"杀前两期特肖"],["上期特尾","tailPrev",0,"跟随上期特尾"],["重肖三码","set3Repeat",0,"上期重复肖补三"],["跟随合数","followHeshu",0,"跟随上期合数单双"],["三期必开","threePrev",0,"前三期特肖"],["平特二尾","top2tails",0,"近5期热尾 Top2"],["头数","topHeads",0,"近5期热头 Top2"],["邻肖跨尾","neighborTail",0,"上期邻肖+特尾"],["隔期回补","skipPrev",0,"隔一期特肖"],["大小二肖","sizeTwo",0,"上期大小+二肖"],["单双四肖","parityFour",0,"上期单双+四肖"],["合数二肖","heshuTwo",0,"上期合数+二肖"]];
+var SPEC=[["四不像","four",0,"身尾耳脸 4 肖"],["绝杀三肖","kill3",0,"近10期最低频 3 肖"],["成语平特","idiom",0,"成语含肖映射"],["对冲一肖","opposite",0,"上期特肖对冲"],["跟随大小","followSize",0,"跟随上期大小"],["单数双数","parity",0,"上期单双 + 二肖"],["一肖一码","oneZodiac",0,"七肖层 + 一码"],["内幕三码","inner3",0,"近5期热号 3 码"],["杀码表","killTable",0,"杀上期肖/合/半波/尾"],["绝杀尾数","killTails",0,"杀上期尾及下一位"],["六肖六码","sixSix",0,"六肖或六码"],["相邻二肖","adjacent2",0,"上期特肖及下一位"],["上期尾码","numsPlus7",0,"上期特码 ±7"],["期号六肖","set6Cal",0,"期号起 6 肖"],["杀前两肖","killPrev2",0,"杀前两期特肖"],["上期特尾","tailPrev",0,"跟随上期特尾"],["重肖三码","set3Repeat",0,"上期重复肖补三"],["跟随合数","followHeshu",0,"跟随上期合数单双"],["三期必开","threePrev",0,"前三期特肖"],["平特二尾","top2tails",0,"近5期热尾 Top2"],["两头中特","topHeads",0,"近5期热头 Top2"],["邻肖跨尾","neighborTail",0,"上期邻肖+特尾"],["隔期回补","skipPrev",0,"隔一期特肖"],["大小二肖","sizeTwo",0,"上期大小+二肖"],["单双四肖","parityFour",0,"上期单双+四肖"],["合数二肖","heshuTwo",0,"上期合数+二肖"]];
 function pad(n){return (n<10?'0':'')+n;}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function attr(n){return ATTR[pad(parseInt(n,10))]||{z:'',color:'',w:''};}
@@ -140,8 +140,44 @@ function compute(kind,idx){
  return {rec:'—',ok:false};
 }
 function rowHTML(issue,name,rec,sp,ok,date){var ds=date?((date.getMonth()+1)+'.'+date.getDate()):'';return '<div class="node"><span class="dot"></span><time>'+esc(issue)+'期<br>'+ds+'</time><div class="txt">'+esc(name)+'【<b>'+esc(rec)+'</b>】<span class="r">开:</span>'+esc(sp.z+sp.c)+'<em class="'+(ok?'ok':'no')+'">'+(ok?'准':'错')+'</em></div></div>';}
-function buildBlocks(){var g=state.games[state.game];var out=[];SPEC.forEach(function(sp){var n=Math.min(15,g.hist.length-2);var rows=[];var hit=0;for(var i=0;i<n;i++){var h=g.hist[i];var o=compute(sp[1],i);if(o.ok)hit++;rows.push(rowHTML(h.issue,sp[0],o.rec,h.nums[6],o.ok,h.date));}out.push({name:sp[0],sub:sp[3],rows:rows,hits:hit,n:n});});return out;}
-function blockHTML(b){return '<div class="sec"><h2>'+esc(b.name)+'</h2><span>'+esc(b.sub)+' · 15 期 · 准 '+b.hits+'/'+b.n+'</span></div><div class="tl">'+b.rows.join('')+'</div>';}
+
+function allNums(){var a=[];for(var n=1;n<=49;n++)a.push(pad(n));return a;}
+function numsZods(zs){return allNums().filter(function(n){return zs.indexOf(attr(n).z)>=0;});}
+function numsTails(ts){return allNums().filter(function(n){return ts.indexOf(parseInt(n,10)%10)>=0;});}
+function numsHeads(hs){return allNums().filter(function(n){return hs.indexOf(Math.floor(parseInt(n,10)/10))>=0;});}
+function numsParity(p){return allNums().filter(function(n){return (p==='单')===odd(n);});}
+function numsSize(s){return allNums().filter(function(n){return (s==='大')===bj(n);});}
+function numsSum(p){return allNums().filter(function(n){return (p==='合单')===(dsum(n)%2===1);});}
+function numsColorParity(c,p){return allNums().filter(function(n){return attr(n).color===c&&((p==='单')===odd(n));});}
+function numsGroup(g){var M=['鼠','牛','虎','龙','马','猴','狗'],F=['兔','蛇','羊','鸡','猪'],FARM=['牛','马','羊','鸡','狗','猪'];return allNums().filter(function(n){var z=attr(n).z;if(g==='男肖')return M.indexOf(z)>=0;if(g==='女肖')return F.indexOf(z)>=0;if(g==='家禽')return FARM.indexOf(z)>=0;return FARM.indexOf(z)<0;});}
+function coverOf(kind,rec){
+ var all=allNums(),zs=ZOD.filter(function(z){return rec.indexOf(z)>=0;}),digits=(rec.match(/\d+/g)||[]).map(Number);
+ if(kind==='inner3'){var m=rec.match(/\d{2}/g)||[];return m.filter(function(c){return +c>=1&&+c<=49;});}
+ if(kind==='numsPlus7'){return digits.map(function(d){return pad(d);}).filter(function(c){return +c>=1&&+c<=49;});}
+ if(kind==='killTable'){var sum=digits[0]||-1,tail=digits[digits.length-1];return all.filter(function(n){return zs.indexOf(attr(n).z)<0&&dsum(n)!==sum&&(parseInt(n,10)%10)!==tail;});}
+ if(kind==='killTails'){return all.filter(function(n){return digits.indexOf(parseInt(n,10)%10)<0;});}
+ if(kind==='halfWave'){var mm=rec.match(/([红蓝绿])([单双])/);return mm?numsColorParity(mm[1],mm[2]):all;}
+ if(kind==='heshu2'||kind==='followHeshu'){return numsSum(rec.indexOf('合单')>=0?'合单':'合双');}
+ if(kind==='heshuTwo'){return numsSum(rec.indexOf('合单')>=0?'合单':'合双').concat(numsZods(zs));}
+ if(kind==='followSize'){return numsSize(rec.indexOf('大')>=0?'大':'小');}
+ if(kind==='sizeTwo'){return numsSize(rec.indexOf('大')>=0?'大':'小').concat(numsZods(zs));}
+ if(kind==='sizeParity'){var t=rec.replace('号',''),s0=t.charAt(0),p0=t.charAt(1);return all.filter(function(n){return (s0==='大')===bj(n)&&(p0==='单')===odd(n);});}
+ if(kind==='farm2'){return numsGroup(rec.indexOf('家禽')>=0?'家禽':'野兽');}
+ if(kind==='sexGroup'){return numsGroup(rec.indexOf('男肖')>=0?'男肖':'女肖');}
+ if(kind==='parity'||kind==='parityTwo'||kind==='parityFour'){return numsParity(rec.indexOf('单数')>=0?'单':'双').concat(numsZods(zs));}
+ if(kind==='tail'||kind==='tailPrev'||kind==='repeatTail'||kind==='top2tails'||kind==='tailParity'){return numsTails(digits);}
+ if(kind==='heads'||kind==='heads2'||kind==='heads3'||kind==='topHeads'){return numsHeads(digits);}
+ if(kind==='kill1'||kind==='kill3'||kind==='killPrev2'){return all.filter(function(n){return zs.indexOf(attr(n).z)<0;});}
+ if(kind==='neighborTail'){return numsZods(zs).concat(numsTails(digits));}
+ return numsZods(zs);
+}
+function isAny7(kind){return kind==='two'||kind==='two2'||kind==='tail'||kind==='top2tails';}
+function hitOf(kind,cover,row){if(isAny7(kind))return row.some(function(x){return cover.indexOf(x.c)>=0;});return cover.indexOf(row[6].c)>=0;}
+function uniq(a){var s={},o=[];a.forEach(function(x){if(!s[x]){s[x]=1;o.push(x);}});return o;}
+function statsFor(kind){var g=state.games[state.game];var n=Math.min(30,g.hist.length-2);var a=0,b=0,last=0;for(var i=0;i<n;i++){var o=compute(kind,i);var cv=uniq(coverOf(kind,o.rec));if(i===0)last=cv.length;if(hitOf(kind,cv,g.hist[i].nums))a++;else b++;}return {cover:last,a:a,b:b,n:a+b};}
+function fmtStats(kind,st){var pct=Math.round(st.cover/49*100),th=isAny7(kind)?Math.round((1-Math.pow(1-st.cover/49,7))*100):pct;return '覆盖 '+st.cover+' 号（'+pct+'%）· 理论 ~'+th+'% · 近30期 准 '+st.a+'/错 '+st.b;}
+
+function buildBlocks(){var g=state.games[state.game];var out=[];SPEC.forEach(function(sp){var n=Math.min(15,g.hist.length-2);var rows=[];for(var i=0;i<n;i++){var h=g.hist[i];var o=compute(sp[1],i);var cv=coverOf(sp[1],o.rec);var hit=hitOf(sp[1],cv,h.nums);rows.push(rowHTML(h.issue,sp[0],o.rec,h.nums[6],hit,h.date));}var st=statsFor(sp[1]);out.push({name:sp[0],sub:sp[3],rows:rows,stat:fmtStats(sp[1],st),stats:st});});return out;}function blockHTML(b){return '<div class="sec"><h2>'+esc(b.name)+'</h2><span>'+esc(b.sub)+' · '+esc(b.stat)+'</span></div><div class="tl">'+b.rows.join('')+'</div>';}
 function renderCalendar(){
  var g=state.games&&state.games[state.game];if(!g||!g.hist.length)return;var h=g.hist[0];if(!h.date)return;var y=h.date.getFullYear(),m=h.date.getMonth();
  document.getElementById('monthTitle').textContent=(m+1)+'月';
