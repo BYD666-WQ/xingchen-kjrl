@@ -1,29 +1,41 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>开奖日历 · 图库</title>
-<style>*{box-sizing:border-box}html,body{margin:0;padding:0}body{overflow-x:hidden;background:#faf7f0;color:#292c2b;font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:15px}
+<style>*{box-sizing:border-box}html,body{margin:0;padding:0}body{overflow-x:hidden;background:#faf7f0;color:#25282a;font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:15px}
 .app{width:390px;max-width:100%;margin:0 auto;padding:0 6px 30px;overflow:hidden}
 .top{display:flex;justify-content:space-between;align-items:center;background:#fff;border-bottom:2px solid #b63a36;padding:10px 8px;margin:0 -6px 10px}
-.top b{font-size:21px}.top a{font:800 13px/1 Arial;color:#b63a36;text-decoration:none;border:1px solid #b63a36;padding:8px 10px}
-.blk{background:#fff;border:1px solid #e2ddd2;border-radius:8px;overflow:hidden}
-.sec{font:900 20px/1.3 sans-serif;margin:14px 2px 8px}
-.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
-.card{background:#fff;border:1px solid #e2ddd2;padding:3px 0;text-align:center}
-.card svg{width:100%;height:92px;display:block}
-.row{display:grid;grid-template-columns:1fr 76px 50px 58px;min-height:40px;align-items:center;border-bottom:1px solid #e2ddd2;font:700 13px/1.4 "Courier New",monospace;padding:0 6px}
-.row:last-child{border-bottom:0}.row a{color:#b63a36;border:1px solid #b63a36;text-decoration:none;text-align:center;font:800 12px/1 Arial;padding:7px 4px}
-.note{font:700 11px/1.7 "Courier New",monospace;color:#78776e;text-align:center;margin:10px 0 0}
+.top b{font-size:21px}.top a{font:800 13px/1 Arial;color:#b63a36;text-decoration:none;border:1px solid #b63a36;padding:8px 10px;border-radius:6px;}
+.sec{font:900 20px/1.3 sans-serif;margin:12px 2px 8px;border-top:2px solid #b63a36;padding-top:8px}
+.gal{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.card{background:#fff;border:2px solid #e2ddd2;border-radius:8px;padding:4px;text-align:center}
+.card svg{width:100%;height:150px;display:block}
+.cap{font:700 12px/1.4 Arial;color:#78776e;margin-top:4px}
+.note{text-align:center;font:700 11px/1.7 Arial;color:#78776e;margin:8px 0}
 </style></head><body><div class="app">
 <div class="top"><b>开奖日历 · 图库</b><a href="index.html">← 返回首页</a></div>
-<div id="app"><p class="note">加载中…</p></div>
-<p class="note">数据来自公开开奖信息，仅供资料研究</p>
+<div class="sec">日历图册 · 16 张（本站自绘）</div>
+<div class="gal" id="gal"><p class="note">加载中…</p></div>
+<p class="note">自绘 SVG · 16 张 · 仅供资料研究</p>
 </div>
 <script>(function(){'use strict';
 var SRC=['https://789012.com/','https://raw.githubusercontent.com/BYD666-WQ/xingchen-caixun/gh-pages/','https://cdn.jsdelivr.net/gh/BYD666-WQ/xingchen-caixun@gh-pages/'];
 function fetchJSON(f,i){i=i||0;if(i>=SRC.length)return Promise.reject(new Error('x'));var c=new AbortController();var t=setTimeout(function(){c.abort();},5000);return fetch(SRC[i]+'data/'+f+'?v='+Math.floor(Date.now()/30000),{cache:'no-store',signal:c.signal}).then(function(r){clearTimeout(t);if(!r.ok)throw 0;return r.json();}).catch(function(){clearTimeout(t);return fetchJSON(f,i+1);});}
 var ZOD=['马','蛇','龙','兔','虎','牛','鼠','猪','狗','鸡','猴','羊'];
-function pad(n){return (n<10?'0':'')+n;}
-var ATTR_RAW='01马红水|02蛇红火|03龙蓝火|04兔蓝金|05虎绿金|06牛绿土|07鼠红土|08猪红木|09狗蓝木|10鸡蓝火|11猴绿火|12羊红金|13马红金|14蛇蓝水|15龙蓝水|16兔绿木|17虎绿木|18牛红火|19鼠红火|20猪蓝土|21狗绿土|22鸡绿水|23猴红水|24羊红木|25马蓝木|26蛇蓝金|27龙绿金|28兔绿土|29虎红土|30牛红水|31鼠蓝水|32猪绿火|33狗绿火|34鸡红金|35猴红金|36羊蓝土|37马蓝土|38蛇绿木|39龙绿木|40兔红火|41虎蓝火|42牛蓝金|43鼠绿金|44猪绿水|45狗红水|46鸡红木|47猴蓝木|48羊蓝火|49马绿火';
-var ATTR={};ATTR_RAW.split('|').forEach(function(s){ATTR[s.slice(0,2)]={z:s.slice(2,3),color:s.slice(3,4),w:s.slice(4,5)};});
-function attr(n){return ATTR[pad(parseInt(n,10))]||{z:'',color:'',w:''};}
-function enrich(nums){return (nums||[]).map(function(x){var a=attr(x.c);return {c:pad(parseInt(x.c,10)),z:x.z||a.z||'',color:x.color||a.color||'',wuxing:x.wuxing||a.w||''};});}
-Promise.all([fetchJSON('manual-draw.json')]).then(function(res){var H=(res[0].history||[]).filter(function(h){return h.nums&&h.nums.length===7;}).sort(function(a,b){return b.issue-a.issue;});var pool=[];H.forEach(function(h){h.nums.forEach(function(n){if(pool.length<12)pool.push(enrich([n])[0]);});});var html=pool.slice(0,12).map(function(n){var fill=n.color==='红'?'#b93c3c':(n.color==='蓝'?'#1f5f7a':'#3f7d5a');return '<div class="card"><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="'+fill+'" opacity=".08"/><circle cx="50" cy="45" r="27" fill="'+fill+'"/><circle cx="50" cy="45" r="21" fill="none" stroke="#fff" stroke-opacity=".5" stroke-dasharray="4 3"/><text x="50" y="52" text-anchor="middle" font-size="23" font-weight="bold" fill="#fff" font-family="Arial">'+n.c+'</text><text x="50" y="88" text-anchor="middle" font-size="12" fill="'+fill+'" font-family="Arial">'+n.z+' · '+n.color+'波</text></svg></div>';}).join('');document.getElementById('app').innerHTML='<div class="sec">玄机彩图 · 12 张</div><div class="gal">'+html+'</div>';}).catch(function(){document.getElementById('app').innerHTML='<p class="note">数据源暂不可用</p>';});
-})();</script></body></html>
+var A='#b63a36',R='#b63a36',B='#336d95',G='#347a59',M='#78776e';
+function zodiacSvg(z,i){var f=i%2?A:R;return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="120" fill="'+f+'" opacity=".07"/><circle cx="60" cy="58" r="44" fill="none" stroke="'+f+'" stroke-width="2.5"/><circle cx="60" cy="58" r="37" fill="none" stroke="'+f+'" stroke-opacity=".45" stroke-dasharray="4 4"/><text x="60" y="74" text-anchor="middle" font-size="42" font-weight="bold" fill="'+f+'" font-family="Microsoft YaHei">'+z+'</text><text x="60" y="110" text-anchor="middle" font-size="12" fill="'+M+'" font-family="Arial">生肖图 · '+z+'</text></svg>';}
+function posterSvg(ch,title,sub){return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="120" fill="'+R+'"/><rect x="7" y="7" width="106" height="106" fill="none" stroke="#fff" stroke-opacity=".5"/><circle cx="60" cy="52" r="33" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="2"/><circle cx="60" cy="52" r="24" fill="#fff" opacity=".12"/><text x="60" y="64" text-anchor="middle" font-size="34" font-weight="bold" fill="#fff" font-family="Microsoft YaHei">'+ch+'</text><text x="60" y="88" text-anchor="middle" font-size="11" fill="#ffe9d9" font-family="Arial">'+title+'</text><text x="60" y="103" text-anchor="middle" font-size="10" fill="#ffd9c9" font-family="Arial">'+sub+'</text></svg>';}
+function waveSvg(){return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="120" fill="#fff"/><rect x="8" y="16" width="104" height="26" fill="'+R+'"/><rect x="8" y="47" width="104" height="26" fill="'+B+'"/><rect x="8" y="78" width="104" height="26" fill="'+G+'"/><text x="14" y="34" font-size="14" fill="#fff" font-family="Arial">红波</text><text x="14" y="65" font-size="14" fill="#fff" font-family="Arial">蓝波</text><text x="14" y="96" font-size="14" fill="#fff" font-family="Arial">绿波</text></svg>';}
+function gridSvg(off){var cells='';for(var i=0;i<16;i++){var f=(i%4===0)?R:((i%4===1)?B:((i%4===2)?G:A));var z=ZOD[(i+off)%12];cells+='<rect x="'+(6+(i%4)*28)+'" y="'+(6+Math.floor(i/4)*28)+'" width="24" height="24" fill="'+f+'" opacity=".9"/><text x="'+(18+(i%4)*28)+'" y="'+(24+Math.floor(i/4)*28)+'" text-anchor="middle" font-size="12" fill="#fff" font-family="Microsoft YaHei">'+z+'</text>';}return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="120" fill="#fff"/>'+cells+'</svg>';}
+var cards=[];
+for(var i=0;i<6;i++)cards.push({svg:zodiacSvg(ZOD[i],i),cap:'生肖图 · '+ZOD[i]});
+cards.push({svg:posterSvg('马','马到成功','玄机海报 01'),cap:'玄机海报 · 马到成功'});
+cards.push({svg:posterSvg('龙','龙腾四海','玄机海报 02'),cap:'玄机海报 · 龙腾四海'});
+cards.push({svg:posterSvg('羊','三阳开泰','玄机海报 03'),cap:'玄机海报 · 三阳开泰'});
+cards.push({svg:posterSvg('虎','虎虎生威','玄机海报 04'),cap:'玄机海报 · 虎虎生威'});
+cards.push({svg:waveSvg(),cap:'波色图 · 红蓝绿'});
+cards.push({svg:waveSvg(),cap:'波色图 · 半波对照'});
+cards.push({svg:waveSvg(),cap:'波色图 · 三色分区'});
+cards.push({svg:gridSvg(0),cap:'宫格图 · 生肖 4×4'});
+cards.push({svg:gridSvg(4),cap:'宫格图 · 生肖宫位'});
+cards.push({svg:gridSvg(8),cap:'宫格图 · 生肖九宫'});
+document.getElementById('gal').innerHTML=cards.map(function(c){return '<div class="card">'+c.svg+'<div class="cap">'+c.cap+'</div></div>';}).join('');
+})();
+</script></body></html>
