@@ -72,7 +72,91 @@ main{padding:0 6px}.row1{display:flex;justify-content:space-between;font:700 11p
 @keyframes swap23{0%,42%{transform:none;opacity:1}50%,93%{transform:translateY(-104%);opacity:0}94%{transform:translateY(100%);opacity:0}100%{transform:none;opacity:1}}
 @keyframes glint23{0%,66%{transform:translateX(-110%)}100%{transform:translateX(110%)}}
 @media(prefers-reduced-motion:reduce){.s23>a i,.s23>a:after{animation:none}}
-</style></head><body><div class="app">
+</style><script id="xg-clock-26">
+// Same public clock and per-issue reveal timeline on every New HK board.
+window.XG26=(()=>{
+ const day=86400000,offset=28800000,all=[0,1,2,3,4,5,6]
+ let config={},rule={time:'21:33',days:all},active=null,latest=0,refreshAt=0
+ const int=(v,d,min=1)=>Number.isInteger(+v)&&+v>=min&&+v<=120?+v:d
+ function timeline(issue,start,settings=config){
+  const r=(start<Date.parse(settings.revealUpdatedAt)&&settings.previousReveal)||settings.reveal||{}
+  const lo=int(r.min,8),hi=int(r.max,15),extra=int(r.specialExtra,5,0)
+  let seed=1
+  for(const c of String(Math.floor((start+offset)/day))+'/'+String(+String(issue).slice(-3)))seed=(Math.imul(seed,31)+c.charCodeAt(0))>>>0
+  const out=[0]
+  for(let i=1;i<7;i++){
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0
+   const gap=r.mode==='random'?Math.min(lo,hi)+Math.floor(seed/4294967296*(Math.abs(hi-lo)+1)):int(r.seconds,10)
+   out.push(out[i-1]+1000*(gap+(i===6?extra:0)))
+  }
+  return out
+ }
+ function apply(cfg){
+  const r=cfg?.drawTimes?.newhk
+  if(!r||!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time)||!Array.isArray(r.days)||!r.days.length||!r.days.every(d=>Number.isInteger(d)&&d>=0&&d<7))return
+  config=cfg;rule=r
+ }
+ function windowAt(t=Date.now()){
+  const [h,m]=rule.time.split(':').map(Number)
+  const today=Math.floor((t+offset)/day)*day-offset+(60*h+m)*60000
+  let prev=0,next=0
+  for(let i=-7;i<=7;i++){
+   const at=today+i*day
+   if(!rule.days.includes(new Date(at+offset).getUTCDay()))continue
+   if(at<=t)prev=at
+   else {next=at;break}
+  }
+  return {prev,next}
+ }
+ function count(issue,at){
+  if(!Number.isFinite(at)||at<=0)return 7
+  const now=Date.now()
+  if(now<at)return 0
+  latest=Math.max(latest,at)
+  if(now-at>840000)return 7
+  if(!active||active.at!==at){
+   if(active&&active.at>at)return 7
+   active={at,tl:timeline(issue,at),seen:0}
+  }
+  active.seen=active.tl.filter(x=>now>=at+x).length
+  return active.seen
+ }
+ function feed(md){
+  const r=md?.history?.find(h=>h?.nums?.length===7&&h.publishedAt&&h.visibleFrom)
+  if(!r)return 7
+  return count(r.issue,Math.max(Date.parse(r.publishedAt),Date.parse(r.visibleFrom)))
+ }
+ function view(nums,n){
+  return n===7?nums:nums.map((x,i)=>i<n?x:{c:'?',z:'?',color:'—',wuxing:'—'})
+ }
+ function watch(paint,load){
+  function tick(){
+   if(document.hidden)return
+   const t=Date.now(),{prev}=windowAt(t)
+   if(active&&active.seen<7&&t>=active.at+active.tl[active.seen]){
+    active.seen=active.tl.filter(x=>t>=active.at+x).length
+    paint()
+   }
+   if(t>=refreshAt&&latest<prev&&t-prev<180000){
+    refreshAt=t+(t-prev<60000?1800:6000)
+    Promise.resolve(load()).catch(()=>{})
+   }
+  }
+  setInterval(tick,250)
+  document.addEventListener('visibilitychange',tick)
+ }
+ async function read(){
+  try{
+   const r=await fetch('https://789012.com/data/site-config.json?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(5000)})
+   if(r.ok)apply(await r.json())
+  }catch{}
+  return {...config,drawTimes:{...config.drawTimes,newhk:rule},newhkCountdownTime:rule.time}
+ }
+ return {apply,read,count,view,timeline,watch,windowAt,feed,get rule(){return rule}}
+})()
+
+
+</script></head><body><div class="app">
 <header class="top"><a class="brand" href="#"><i class="logo">历</i><span><b>开奖日历</b><span>CALENDAR / 日程</span></span></a><span class="chip" id="topIssue">新港 —</span></header>
 <main>
 <div class="row1"><span>新港 · 近 32 期</span><b id="upd">数据同步中</b></div>
@@ -103,7 +187,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 function attr(n){return ATTR[pad(parseInt(n,10))]||{z:'',color:'',w:''};}
 function enrich(nums){return (nums||[]).map(function(x){var a=attr(x.c);return {c:pad(parseInt(x.c,10)),z:x.z||a.z||'',color:x.color||a.color||'',wuxing:x.wuxing||a.w||''};});}
 function fetchJSON(f,i){i=i||0;if(i>=SRC.length)return Promise.reject(new Error('x'));var c=new AbortController();var t=setTimeout(function(){c.abort();},5000);return fetch(SRC[i]+'data/'+f+'?v='+Math.floor(Date.now()/30000),{cache:'no-store',signal:c.signal}).then(function(r){clearTimeout(t);if(!r.ok)throw new Error('HTTP');return r.json();}).catch(function(){clearTimeout(t);return fetchJSON(f,i+1);});}
-function normalize(manual,draw){var out={};var mh=(manual.history||[]).filter(function(h){return h&&h.nums&&h.nums.length===7;}).sort(function(a,b){return b.issue-a.issue;});var anchor=null;mh.forEach(function(h){var dd=new Date(h.visibleFrom);if(!anchor&&!isNaN(dd))anchor={issue:Number(h.issue),date:new Date(dd.getFullYear(),dd.getMonth(),dd.getDate())};});out.newhk={name:'新港',daily:manual.dailyTime||'21:34',hist:mh.map(function(h){var d=null;if(h.visibleFrom){var x=new Date(h.visibleFrom);if(!isNaN(x))d=new Date(x.getFullYear(),x.getMonth(),x.getDate());}if(!d&&anchor)d=new Date(anchor.date.getFullYear(),anchor.date.getMonth(),anchor.date.getDate()+(Number(h.issue)-anchor.issue));return {issue:h.issue,nums:enrich(h.nums),date:d};})};(draw.games||[]).forEach(function(g){var key=g.rule==='Macau'?'newmo':(g.rule==='HongKong'?'hk':null);if(!key)return;var gh=(g.history||[]).filter(function(h){return h&&h.nums&&h.nums.length===7;}).sort(function(a,b){return b.issue-a.issue;});out[key]={name:key==='newmo'?'新澳':'香港',daily:'21:30',days:key==='hk'?[2,4,6]:null,hist:gh.map(function(h){return {issue:h.shortIssue||h.issue,nums:enrich(h.nums)};})};});return out;}
+function normalize(manual,draw){var out={};var mh=(manual.history||[]).filter(function(h){return h&&h.nums&&h.nums.length===7;}).sort(function(a,b){return b.issue-a.issue;});var anchor=null;mh.forEach(function(h){var dd=new Date(h.visibleFrom);if(!anchor&&!isNaN(dd))anchor={issue:Number(h.issue),date:new Date(dd.getFullYear(),dd.getMonth(),dd.getDate())};});out.newhk={name:'新港',daily:XG26.rule.time,hist:mh.map(function(h){var d=null;if(h.visibleFrom){var x=new Date(h.visibleFrom);if(!isNaN(x))d=new Date(x.getFullYear(),x.getMonth(),x.getDate());}if(!d&&anchor)d=new Date(anchor.date.getFullYear(),anchor.date.getMonth(),anchor.date.getDate()+(Number(h.issue)-anchor.issue));return {issue:h.issue,nums:enrich(h.nums),date:d};})};(draw.games||[]).forEach(function(g){var key=g.rule==='Macau'?'newmo':(g.rule==='HongKong'?'hk':null);if(!key)return;var gh=(g.history||[]).filter(function(h){return h&&h.nums&&h.nums.length===7;}).sort(function(a,b){return b.issue-a.issue;});out[key]={name:key==='newmo'?'新澳':'香港',daily:'21:30',days:key==='hk'?[2,4,6]:null,hist:gh.map(function(h){return {issue:h.shortIssue||h.issue,nums:enrich(h.nums)};})};});return out;}
 function topZod(list,n){var m={};list.forEach(function(h){h.nums.forEach(function(x){if(x.z)m[x.z]=(m[x.z]||0)+1;});});var a=ZOD.map(function(z){return {z:z,v:m[z]||0};});a.sort(function(x,y){return y.v-x.v;});return a.slice(0,n).map(function(x){return x.z;});}
 function bottomZod(list,n){var m={};list.forEach(function(h){h.nums.forEach(function(x){if(x.z)m[x.z]=(m[x.z]||0)+1;});});var a=ZOD.map(function(z){return {z:z,v:m[z]||0};});a.sort(function(x,y){return x.v-y.v;});return a.slice(0,n).map(function(x){return x.z;});}
 function topNums(list,n){var m={};list.forEach(function(h){h.nums.forEach(function(x){m[x.c]=(m[x.c]||0)+1;});});var a=Object.keys(m).map(function(k){return {k:k,v:m[k]};});a.sort(function(x,y){return y.v-x.v;});return a.slice(0,n).map(function(x){return x.k;});}
@@ -223,12 +307,12 @@ function renderCalendar(){
  document.getElementById('calDays').innerHTML=html;
 }
 function renderAll(){
- var g=state.games[state.game];var h=g.hist[0];var sp=h.nums[6];renderCalendar();
+ var g=state.games[state.game];var h=g.hist[0];if(state.game==='newhk')h={...h,nums:XG26.view(h.nums,XG26.feed(state.raw.manual))};var sp=h.nums[6];renderCalendar();
  document.getElementById('heroIssue').textContent=h.issue;
  document.getElementById('heroMeta').textContent='特码 '+sp.c+' · '+sp.z+' · '+sp.color+'波 · '+g.name;
  var ball=function(n,extra){return '<div class="ball '+(n.color==='红'?'r':(n.color==='蓝'?'bl':'g'))+(extra||'')+'"><i>'+esc(n.c)+'</i><span class="z">'+esc(n.z)+'</span></div>';};
  document.getElementById('heroNums').innerHTML='<div class="hr">'+h.nums.slice(0,6).map(function(n){return ball(n,'');}).join('')+'<span class="plus">+</span>'+ball(sp,' sp')+'</div>';
- state.cdTarget=nextDraw(g.daily,g.days);
+ state.cdTarget=state.game==='newhk'?new Date(XG26.windowAt().next):nextDraw(g.daily,g.days);
  document.getElementById('cdLabel').textContent='NEXT · '+g.name+' 第 '+(Number(h.issue)+1)+' 期'+(g.days?'（周二/四/六 21:30）':'（每天 '+g.daily+'）');
  document.getElementById('topIssue').textContent='新港 '+h.issue+' 期';document.getElementById('upd').textContent='已同步 · '+h.issue+' 期';
  var rows=g.hist.slice(0,8);var hh='';
@@ -243,8 +327,8 @@ function renderAll(){
 function dlText(key){var g=state.games[state.game];var d=g&&g.hist;var h=d[0];var raw=state.raw||{};if(key==='latest-issue.txt')return h?('期号 '+h.issue+' 号码 '+h.nums.map(function(n){return n.c;}).join(' ')+' 特码 '+h.nums[6].c+' '+h.nums[6].z):'';if(key==='manual-draw.json')return JSON.stringify(raw.manual||{},null,1);if(key==='draw.json')return JSON.stringify(raw.draw||{},null,1);if(key==='history.json')return JSON.stringify(d||[],null,1);if(key==='zodiac-table.txt'){var m={};for(var n=1;n<=49;n++){var z=attr(n).z;(m[z]=m[z]||[]).push(pad(n));}return ZOD.map(function(z){return z+' '+(m[z]||[]).join(' ');}).join(String.fromCharCode(10));}if(key==='blocks.txt'){var B=buildBlocks();return B.map(function(b){return b.name+' '+b.hits+'/'+b.n;}).join(String.fromCharCode(10));}if(key==='sum-analysis.txt')return (d||[]).slice(0,16).map(function(x){var s=x.nums.reduce(function(a,b){return a+parseInt(b.c,10);},0);return x.issue+' 和值 '+s;}).join(String.fromCharCode(10));return '数据来自公开开奖信息，仅供资料研究。';}
 function nextDraw(daily,days){var now=new Date(),hm=String(daily||'21:34').split(':');var hh=parseInt(hm[0],10)||21,mm=parseInt(hm[1],10)||34;if(days&&days.length){for(var k=0;k<14;k++){var cand=new Date(now.getFullYear(),now.getMonth(),now.getDate()+k,hh,mm,0);if(cand.getTime()>now.getTime()&&days.indexOf(cand.getDay())>=0)return cand;} }var t=new Date(now.getFullYear(),now.getMonth(),now.getDate(),hh,mm,0);if(t.getTime()<=now.getTime())t=new Date(t.getTime()+86400000);return t;}
 function tickCd(){var t=state.cdTarget,el=document.getElementById('cdTime');if(!t){el.textContent='--:--:--';return;}var left=Math.max(0,Math.floor((t.getTime()-Date.now())/1000));el.textContent=pad(Math.floor(left/3600))+':'+pad(Math.floor(left%3600/60))+':'+pad(left%60);}
-function load(){Promise.all([fetchJSON('manual-draw.json'),fetchJSON('draw.json')]).then(function(res){state.raw={manual:res[0]||{},draw:res[1]||{}};state.games=normalize(res[0]||{},res[1]||{});renderAll();}).catch(function(){document.getElementById('heroMeta').textContent='数据源暂不可用，30 秒后重试';});}
+function load(){Promise.all([fetchJSON('manual-draw.json'),fetchJSON('draw.json'),XG26.read()]).then(function(res){state.raw={manual:res[0]||{},draw:res[1]||{}};state.games=normalize(res[0]||{},res[1]||{});renderAll();}).catch(function(){document.getElementById('heroMeta').textContent='数据源暂不可用，30 秒后重试';});}
 var tabsEl=document.getElementById('tabs');if(tabsEl)tabsEl.addEventListener('click',function(e){var b=e.target.closest('.tab');if(!b)return;Array.prototype.forEach.call(this.querySelectorAll('.tab'),function(x){x.classList.toggle('on',x===b);});state.game=b.getAttribute('data-g');if(state.games)renderAll();});
-load();setInterval(load,30000);setInterval(tickCd,1000);
+XG26.watch(()=>{if(state.game==='newhk')renderAll()},load);load();setInterval(load,30000);setInterval(tickCd,1000);
 })();
 </script><script>document.querySelector('main > .cd')?.insertAdjacentHTML('afterend',"<aside class=\"s23\" aria-label=\"广告 · 站点推荐\"><a class=\"spot0\" style=\"--lo:#032345;--hi:#017686;--bg:#061c34;--art:100%;--wait:-6.2s\" href=\"https://xxg.789012.com/\" rel=\"sponsored noopener\" aria-label=\"广告 · 新香港论坛 xxg.789012.com\"><strong>新香港论坛</strong><div><b>xxg<small>.789012.com</small></b><span><i>论坛图库</i><i>规律走势</i></span></div></a><a class=\"spot2\" style=\"--lo:#710009;--hi:#d11e09;--bg:#420309;--art:0%;--wait:-4.2s\" href=\"https://cbw.789012.com/\" rel=\"sponsored noopener\" aria-label=\"广告 · 彩霸王 cbw.789012.com\"><b>cbw<small>.789012.com</small></b><div><strong>彩霸王</strong><em>资料专栏</em></div></a><a class=\"spot3\" style=\"--lo:#2c084d;--hi:#7f30a3;--bg:#1f093b;--art:50%;--wait:-5.2s\" href=\"https://95zz.789012.com/\" rel=\"sponsored noopener\" aria-label=\"广告 · 95至尊 95zz.789012.com\"><div><b>95zz<small>.789012.com</small></b><em>九大板块</em></div><strong>95至尊</strong></a></aside>")</script></body></html>
